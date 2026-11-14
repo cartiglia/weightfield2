@@ -1,0 +1,1104 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{mdframed}
+\usepackage{microtype}
+\usepackage{parskip}
+
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+% Colors
+\definecolor{codeblue}{RGB}{0,80,160}
+\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{codered}{RGB}{180,0,0}
+\definecolor{codegreen}{RGB}{0,130,0}
+\definecolor{titlegray}{RGB}{50,50,80}
+
+% Hyperref setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=codeblue,
+    urlcolor=codeblue,
+    citecolor=codeblue,
+    pdftitle={Weightfield2 User Manual},
+    pdfauthor={Weightfield2 Development Team},
+}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textcolor{titlegray}{\small Weightfield2 Manual -- Build 8.0}}
+\lhead{\textcolor{titlegray}{\small\leftmark}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Section title styling
+\titleformat{\section}{\Large\bfseries\color{titlegray}}{}{0em}{\thesection\quad}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{titlegray}}{\thesubsection\quad}{0em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{titlegray}}{\thesubsubsection\quad}{0em}{}
+
+% Code listing style
+\lstset{
+    backgroundcolor=\color{codegray},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    framerule=0.4pt,
+    rulecolor=\color{gray},
+    numbers=none,
+}
+
+% Info box
+\newmdenv[
+  linecolor=codeblue,
+  linewidth=1pt,
+  roundcorner=4pt,
+  backgroundcolor=blue!5,
+  skipabove=6pt,
+  skipbelow=6pt,
+  innertopmargin=6pt,
+  innerbottommargin=6pt,
+]{infobox}
+
+% Column types for tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+%------------------------------------------------------------------
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Huge\bfseries\color{titlegray} Weightfield2}\\[0.5em]
+    {\Large\bfseries\color{titlegray} User Manual}\\[1.5em]
+    {\large Build 8.0 --- ``The Claude Edition''}\\[3cm]
+    \rule{10cm}{0.6pt}\\[1cm]
+    {\large Simulation of Semiconductor Particle Detectors}\\[0.5em]
+    {\normalsize Silicon Strip Detectors and Ultra-Fast Silicon Detectors (UFSD)}\\[3cm]
+    \rule{10cm}{0.6pt}\\[1cm]
+    {\normalsize February 2026}
+    \vfill
+    {\small Based on source code analysis of Weightfield2 Build 8.0}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%==================================================================
+\section{Introduction}
+\label{sec:intro}
+%==================================================================
+
+\textbf{Weightfield2} is a simulation program for semiconductor particle detectors, developed for research in high-energy physics instrumentation. It is particularly suited for the study of \textbf{silicon strip detectors} and \textbf{Ultra-Fast Silicon Detectors (UFSD)}, which are thin silicon sensors equipped with an internal gain layer that provide extremely fast timing signals (down to a few tens of picoseconds).
+
+The program simulates the full chain of physical phenomena that occur when a charged particle (or photon) traverses a semiconductor detector:
+\begin{itemize}
+    \item The electrostatic potential distribution inside the detector (drift and weighting potentials), computed by solving the Poisson equation on a 2D grid.
+    \item The drift and diffusion of charge carriers (electrons and holes) through the resulting electric field.
+    \item The current induced on the readout electrode, calculated via the Shockley--Ramo theorem.
+    \item Optional effects: impact ionization (gain), charge trapping due to irradiation, magnetic field (Lorentz angle), space-charge repulsion, and thermal diffusion.
+    \item The response of a configurable readout electronics chain (Charge-Sensitive Amplifier or Transimpedance Amplifier), including noise, threshold crossing time, jitter, and time-over-threshold.
+\end{itemize}
+
+The program is built on the \textbf{ROOT framework} (CERN) for the graphical user interface, histogramming, and visualization. It is written in C++ and runs on macOS and Linux.
+
+The name ``Weightfield'' derives from the central role of the \textit{weighting field} in computing the induced current via the Shockley--Ramo theorem.
+
+%==================================================================
+\section{Physics Background}
+\label{sec:physics_bg}
+%==================================================================
+
+\subsection{Semiconductor Detectors}
+
+A silicon strip detector is a reverse-biased p-n junction. When a charged particle traverses the silicon, it loses energy by ionization, creating electron-hole (e-h) pairs along its track (approximately 75 e-h pairs per micron of silicon at minimum ionizing particle (MIP) energy). The applied bias field drifts electrons toward one electrode and holes toward the other. The motion of these charges induces a measurable current pulse on the readout electrode.
+
+\subsection{Electrostatic Potential}
+
+The electrostatic (drift) potential $\varphi_\text{drift}(x,y)$ inside the detector satisfies the \textbf{Poisson equation}:
+\begin{equation}
+    \nabla^2 \varphi_\text{drift} = -\frac{\rho}{\varepsilon}
+    \label{eq:poisson}
+\end{equation}
+where $\rho$ is the space charge density (from ionized dopants) and $\varepsilon = \varepsilon_0\,\varepsilon_r$ is the permittivity of the material ($\varepsilon_r = 11.9$ for silicon). The electric field is:
+\begin{equation}
+    \mathbf{E} = -\nabla\varphi_\text{drift}
+\end{equation}
+
+\subsection{Weighting Potential}
+
+To compute the induced current, the \textbf{Shockley--Ramo theorem} requires a \textit{weighting potential} $\varphi_w(x,y)$, which is the solution to the Laplace equation (no space charge) with the readout electrode set to unity and all other electrodes grounded:
+\begin{equation}
+    \nabla^2 \varphi_w = 0, \quad \varphi_w\big|_\text{readout} = 1, \quad \varphi_w\big|_\text{others} = 0
+\end{equation}
+
+\subsection{Induced Current: Shockley--Ramo Theorem}
+
+The instantaneous current induced on the readout electrode by a carrier of charge $q$ moving with velocity $\mathbf{v}$ is:
+\begin{equation}
+    i(t) = q\,\mathbf{v}(t)\cdot\mathbf{E}_w\bigl(x(t),y(t)\bigr)
+    \label{eq:ramo}
+\end{equation}
+where $\mathbf{E}_w = -\nabla\varphi_w$ is the weighting field. The total induced charge from a carrier drifting from its creation point to an electrode is:
+\begin{equation}
+    \Delta Q = q\,\bigl[\varphi_w(\text{final}) - \varphi_w(\text{initial})\bigr]
+\end{equation}
+
+%==================================================================
+\section{Installation and Running}
+\label{sec:installation}
+%==================================================================
+
+\subsection{Prerequisites}
+
+\begin{itemize}
+    \item \textbf{ROOT} framework (version 6 recommended), compiled with GUI support.
+    \item A C++11 (or later) compiler (\texttt{clang++} on macOS, \texttt{g++} on Linux).
+\end{itemize}
+
+\subsection{Compilation}
+
+\begin{lstlisting}
+make
+\end{lstlisting}
+
+This produces the executable \texttt{weightfield}.
+
+\subsection{Running}
+
+\begin{lstlisting}
+./weightfield
+\end{lstlisting}
+
+The program looks for a parameter file named \texttt{parameters.dat} in the \texttt{sensors/data/} directory. If not found, built-in default values are used and a warning is printed.
+
+To specify a custom parameter file:
+\begin{lstlisting}
+./weightfield mysimulation.dat
+\end{lstlisting}
+
+If a \texttt{.dat} file is given as argument, the program also \textit{loads} the previously saved simulation state from that file automatically at startup.
+
+\subsection{Alternative: ROOT macro}
+
+\begin{lstlisting}
+root run_wf.C
+\end{lstlisting}
+
+\subsection{Post-processing}
+
+\begin{lstlisting}
+root WF_ReadBack.C
+\end{lstlisting}
+
+Reads and plots current waveforms, gain distributions, and timing from previously saved output files.
+
+%==================================================================
+\section{The Parameter File}
+\label{sec:paramfile}
+%==================================================================
+
+Weightfield2 reads initial parameter values from a plain-text file (default: \texttt{sensors/data/parameters.dat}). Each non-empty line contains a keyword followed by its numerical value. Lines starting with \texttt{\#} are comments and are ignored.
+
+\begin{longtable}{L{4.5cm} C{2cm} L{7cm}}
+\toprule
+\textbf{Keyword} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\itshape continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{STRIP\_NUMB} & 3 & Number of strips simulated (must be odd: 1, 3, 5\ldots) \\
+\texttt{DETECT\_HEIGHT} & 200 & Detector thickness [$\mu$m] \\
+\texttt{STR\_PITCH} & 300 & Strip pitch (center-to-center) [$\mu$m] \\
+\texttt{STR\_WIDTH} & 200 & Strip implant width [$\mu$m] \\
+\texttt{GAIN\_SCL} & 1.3 & Gain scale factor (used with Force Gain) \\
+\texttt{SGAIN\_SCL} & 1 & Screened gain scale factor \\
+\texttt{DOP\_LEV} & 1.2 & Gain implant peak doping [$10^{16}$/cm$^3$] \\
+\texttt{GAIN\_LYR\_RSS} & 10 & Gain layer recess from strip edge [$\mu$m] \\
+\texttt{YPOSITION} & 100 & Y position for edge/X-ray injection [$\mu$m] \\
+\texttt{IRRADIATION} & 10 & Neutron fluence [$10^{14}$ n$_\text{eq}$/cm$^2$] \\
+\texttt{BETA\_ELECTRONS} & 4.9 & Trapping $\beta$ for electrons \\
+\texttt{BETA\_HOLES} & 6.2 & Trapping $\beta$ for holes \\
+\texttt{DOUBLEJUNCTION} & 1 & Double-junction $N_A$ parameter \\
+\texttt{NA\_OVER\_ND} & 8 & Double-junction $C_D$ parameter \\
+\texttt{CA} & 4 & Double-junction $C_A$ parameter \\
+\texttt{QUENCH} & 1 & Gain quenching coefficient \\
+\texttt{PRINT} & 40 & Output file sampling rate [GS/s] \\
+\texttt{BIAS\_VOLTAGE} & 200 & Bias voltage [V] \\
+\texttt{DEPL\_VOLTAGE} & 10 & Bulk depletion voltage [V] \\
+\texttt{CAPACITANCE} & 2 & Detector capacitance [pF] \\
+\texttt{INDUCTANCE} & 2 & RC time constant [ns] \\
+\texttt{OSCOPE\_BW} & 2 & Oscilloscope bandwidth [GHz] \\
+\texttt{IMPEDANCE} & 50 & CSA input impedance [$\Omega$] \\
+\texttt{SHPR\_INT\_TIME} & 3.5 & CSA rise time (10--90\%) [ns] \\
+\texttt{SHPR\_DCY\_TIME} & 5 & CSA fall time [ns] \\
+\texttt{SHPR\_TRANS} & 4 & CSA transimpedance [mV/fC] \\
+\texttt{SHPR\_NOISE} & 1 & CSA noise [mV] \\
+\texttt{VTH} & 10 & CSA threshold [mV] (if $<1$: CFD fraction) \\
+\texttt{BBBW} & 2.5 & TI amplifier bandwidth [GHz] \\
+\texttt{BBGAIN} & 100 & TI gain [k$\Omega$] \\
+\texttt{BBVTH} & 10 & TI threshold [mV] \\
+\texttt{BB\_NOISE} & 2 & TI noise [mV] \\
+\texttt{BB\_IMP} & 50 & TI input impedance [$\Omega$] \\
+\texttt{PRECISION} & 5 & Carrier thinning factor (1=full, 100=fastest) \\
+\texttt{SAMPLING} & 1 & Time step [ps] \\
+\texttt{STEPX} & 1 & Mesh step along $x$ [$\mu$m] \\
+\texttt{STEPY} & 0.1 & Mesh step along $y$ [$\mu$m] \\
+\texttt{USERQ} & 70 & User-defined charge [e-h/$\mu$m] \\
+\texttt{NUMBERP} & 1 & Number of particles per simulation \\
+\texttt{TEMPERATURE} & 300 & Temperature [K] \\
+\texttt{DISPERSION} & 1 & Space-charge cloud scale factor \\
+\texttt{DOPING\_GL} & 0 & Gain layer doping type (combo index) \\
+\texttt{KIND\_GL} & 0 & Gain mechanism index \\
+\texttt{SHAPE\_GL} & 0 & Gain layer shape index \\
+\end{longtable}
+
+%==================================================================
+\section{The Graphical Interface --- Overview}
+\label{sec:gui_overview}
+%==================================================================
+
+The Weightfield2 window is divided into two main areas arranged horizontally:
+\begin{itemize}
+    \item \textbf{Left}: a tabbed display panel showing all computed quantities as plots and graphs.
+    \item \textbf{Right}: the control panel organized in two vertical columns with all simulation parameters and action buttons.
+\end{itemize}
+
+A green status bar labeled ``\textit{Press 'Potential' and then 'Currents'}'' sits above the control buttons. It turns \textbf{red} during computation and returns to \textbf{green} when idle. The window title reads: \textit{Weightfield2 Build 8.0 The Claude Edition}.
+
+%==================================================================
+\section{Display Tabs (Left Panel)}
+\label{sec:tabs}
+%==================================================================
+
+The left panel contains five tabs selectable from the top tab bar.
+
+\subsection{Drift Potential Tab}
+
+Displays the electrostatic (drift) potential computed by the Poisson solver.
+
+\begin{description}
+    \item[Top canvas] A 2D colour map (\texttt{TH2F}) of $\varphi_\text{drift}(x,y)$ across the full detector cross-section. The $x$-axis spans the total simulated width (number of strips $\times$ pitch); the $y$-axis spans the detector thickness from the readout surface (top) to the backplane (bottom). The colour encodes the potential in Volts.
+
+    \item[Bottom canvas] Divided into a $2\times2$ grid of sub-pads:
+    \begin{enumerate}
+        \item 1D cut of the drift potential along a vertical line at the selected $x$ position.
+        \item 1D cut of the drift field $|E_y(y)|$ at the same position.
+        \item Doping density profile vs.\ depth.
+        \item Impact ionization gain as a function of depth (visible only when a gain layer is active).
+    \end{enumerate}
+\end{description}
+
+\subsubsection*{Controls below the canvas}
+
+\begin{tabular}{L{4cm} L{9.5cm}}
+\toprule
+\textbf{Control} & \textbf{Function} \\
+\midrule
+\textbf{On Strips} (red) & Sets the 1D cut position to the centre of a readout strip. \\
+\textbf{Between Strips} (blue) & Sets the 1D cut position to the midpoint between two strips. \\
+Number entry & Manual entry of the $x$-coordinate [$\mu$m] for the 1D cut. \\
+\textbf{Draw} & Draws the 1D cut at the manually entered $x$ position. \\
+\textbf{Ex} & Replaces the field display with the horizontal component $E_x(x,y)$. \\
+\textbf{Ey} & Replaces the field display with the vertical component $E_y(x,y)$. \\
+\bottomrule
+\end{tabular}
+
+\medskip
+All these buttons are \textit{enabled only after potentials have been calculated}.
+
+\subsection{Weighting Potential Tab}
+
+Displays the weighting potential $\varphi_w(x,y)$ (dimensionless, ranging from 0 to 1). The layout mirrors the Drift Potential tab.
+
+\begin{description}
+    \item[Top canvas] 2D colour map of $\varphi_w(x,y)$.
+    \item[Bottom canvas] 1D cuts of the weighting potential and weighting field.
+\end{description}
+
+The field buttons are labelled $|E_x|$ and $|E_y|$ (absolute values of the weighting field components).
+
+\subsection{Currents and Oscilloscope Tab}
+
+The main output tab. Displays all current waveforms and integrated charge.
+
+\subsubsection*{Current canvas}
+
+Shows $I(t)$ in Amperes vs.\ time in nanoseconds. The contributions are colour-coded:
+
+\begin{tabular}{L{3.5cm} L{9.5cm}}
+\toprule
+\textbf{Colour} & \textbf{Contribution} \\
+\midrule
+Red & Primary electron current \\
+Magenta & Gain electron current (from impact ionization) \\
+Blue & Primary hole current \\
+Cyan & Gain hole current \\
+Green & Total current (sum of all contributions) \\
+Dashed & Current at CSA input (after RC filtering, if enabled) \\
+Thin line & Oscilloscope output (after full electronics chain) \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Charge Collection panel}
+
+Displays the integrated charge after the simulation in units of $10^3$ elementary charges (ke):
+
+\begin{tabular}{L{5.5cm} L{7.5cm}}
+\toprule
+\textbf{Label} & \textbf{Meaning} \\
+\midrule
+e$^-$ charges (e) & Charge collected from primary electrons \\
+h$^+$ charges (e) & Charge collected from primary holes \\
+e$^-$ + h$^+$ charges (e) & Total primary charge \\
+Gain e$^-$ charges (e) & Electrons from impact ionization \\
+Gain h$^+$ charges (e) & Holes from impact ionization \\
+Gain e$^-$ + h$^+$ charges (e) & Total gain charge \\
+Total e$^-$ charges (e) & Primary + gain electrons \\
+Total h$^+$ charges (e) & Primary + gain holes \\
+Total Charges (e) & Grand total collected charge \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Lorentz Drift panel}
+
+Shows the Lorentz angle in degrees for electrons and holes (non-zero only when the magnetic field is enabled).
+
+\subsubsection*{Carriers lifetime panel}
+
+Shows the trapping lifetime $\tau_e$ and $\tau_h$ in nanoseconds for the current fluence setting.
+
+\subsection{Electronics I Tab}
+
+Displays the amplified signal in mV vs.\ time, after passing through the configured electronics chain. In batch mode, accumulates:
+\begin{itemize}
+    \item Jitter histogram (time resolution) for both CSA and TI channels.
+    \item Time-over-threshold (ToT) scatter plot vs.\ arrival time.
+    \item Time resolution histogram.
+\end{itemize}
+
+\subsection{Electronics II Tab}
+
+Displays additional histograms in batch mode, including the Landau distribution of deposited charge and the distribution of measured e-h pairs.
+
+%==================================================================
+\section{Control Panel --- Left Column}
+\label{sec:control_left}
+%==================================================================
+
+\subsection{Run Frame}
+
+Located at the top of the control panel. Contains five action buttons:
+
+\begin{tabular}{L{3cm} L{10cm}}
+\toprule
+\textbf{Button} & \textbf{Function} \\
+\midrule
+\textbf{Set} & Reads all detector geometry parameters from the GUI, sets the Poisson grid boundary conditions, and initialises the doping profile. Must be pressed before \textbf{Potentials}. \\
+\textbf{Potentials} & Starts the potential calculation in a background thread. Solves the Poisson equation for the drift potential and the Laplace equation for the weighting potential. Also computes the electric field. \\
+\textbf{Currents} & Starts the current calculation. Generates charge carriers, drifts them through the fields, and computes induced currents. Enabled only after potentials have been calculated. \\
+\textbf{Stop} (red) & Interrupts the currently running calculation gracefully. \\
+\textbf{Exit} (green) & Closes the window and terminates the program. \\
+\bottomrule
+\end{tabular}
+
+\begin{infobox}
+\textbf{Typical run sequence:} \texttt{Set} $\rightarrow$ \texttt{Potentials} $\rightarrow$ \texttt{Currents}
+\end{infobox}
+
+\subsection{Precision Frame}
+
+\begin{tabular}{L{5.5cm} C{1.5cm} L{6cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+eh pairs followed (1=Most precise, 100=Fastest) & 5 & Carrier thinning factor. Only 1-in-N carrier pairs is tracked individually; the rest contribute scaled-up charge. Value 1 = full precision (slow). Value 100 = fastest (noisy). \\
+Time Step [ps] & 1 & Integration time step for carrier drift. Smaller = more accurate, slower. \\
+Mesh $x$ [$\mu$m] & 1 & Spatial grid step in the strip direction. \\
+Mesh $y$ [$\mu$m] & 0.1 & Spatial grid step in the depth direction. Automatically refined if the gain layer is not well sampled. \\
+\bottomrule
+\end{tabular}
+
+\subsection{Output Files Frame}
+
+\begin{tabular}{L{3cm} C{1.5cm} L{9cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+ON & Off & Enables writing signal waveforms to a text file. When enabled, the filename and sampling rate become active. \\
+GS/s & 40 & Sampling rate for the output file in Gigasamples per second. \\
+Name & \texttt{wf} & Base name for output text files. Files are written as \texttt{wf\_0.txt}, \texttt{wf\_1.txt}, \ldots\ in \texttt{sensors/data/}. \\
+\bottomrule
+\end{tabular}
+
+\subsection{Batch Mode Frame}
+
+Allows automatic repetition of the current calculation for many events to accumulate statistics.
+
+\begin{tabular}{L{4cm} C{1.5cm} L{7.5cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+ON & Off & Enables batch mode. The Currents calculation repeats automatically for the specified number of events. \\
+Starting at event & 0 & First event number (for file naming and random seed offset). \\
+for events & 1 & Total number of events to simulate. \\
+Rnd & Off & When checked, each event uses a random $x$-position for the particle impact (uniform across one strip pitch). \\
+\bottomrule
+\end{tabular}
+
+\subsection{Select Particles Frame}
+\label{sec:particles}
+
+Defines the type of ionizing particle or radiation simulated.
+
+\subsubsection*{Particle Type Dropdown}
+
+\begin{tabular}{L{5.5cm} L{8cm}}
+\toprule
+\textbf{Option} & \textbf{Description} \\
+\midrule
+MIP: uniform Q & MIP with constant charge density along the full detector thickness. Pairs-per-micron set in the specifics entry. \\
+MIP: NON uniform Q & MIP with non-uniform (Bethe--Bloch-like) energy deposition profile. \\
+MIP Landau & MIP with Landau-distributed total charge per event. Most realistic model for single-event simulation. \\
+Laser (1064 nm): Top-TCT & IR laser from the readout side. Absorption length $\sim$1 mm. Simulates TCT measurements. \\
+Laser (1064 nm): Edge-TCT & IR laser entering horizontally from the side at depth $Y$ [$\mu$m]. Simulates Edge-TCT. \\
+Edge MIP Landau & MIP entering horizontally from the side. \\
+Laser (4--600 nm)/Alpha from top & Short-wavelength laser or 5 MeV alpha particle from the readout side. Range $\sim$30 $\mu$m in silicon. \\
+Laser (4--600 nm)/Alpha from bottom & Same, from the backplane side. \\
+X-Ray & X-ray absorbed at a single point. Depth drawn from exponential distribution with mean set by photon energy. \\
+Current pulse & Fixed charge injected at specified $(x,y)$ with specified duration. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Specifics Entry}
+
+The numerical entry below the dropdown changes meaning with the particle type:
+
+\begin{tabular}{L{5cm} L{8cm}}
+\toprule
+\textbf{Particle type} & \textbf{Entry meaning} \\
+\midrule
+MIP (all) & \#e-h/$\mu$m --- pairs per micron (most probable value for Landau) \\
+Laser top/edge & \#e-h/$\mu$m --- pairs per micron of laser path \\
+Alpha / short laser & Range [$\mu$m] --- penetration depth \\
+X-Ray & E [keV] --- photon energy (determines absorption depth) \\
+Current pulse & Duration [ns] or charge [ke] \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Position Controls}
+
+\begin{tabular}{L{4cm} L{9.5cm}}
+\toprule
+\textbf{Control} & \textbf{Function} \\
+\midrule
+X [$\mu$m], Angle [D] & $x$-position of the particle impact point and track angle in degrees ($0^\circ$ = vertical). \\
+Y [$\mu$m] & Depth for edge-TCT or X-ray injection from the top surface. \\
+Number of Particles & Number of independent particles per Currents calculation (charges superimposed). \\
+\bottomrule
+\end{tabular}
+
+\subsection{Irradiation Frame}
+
+Implements radiation damage effects on the detector.
+
+\subsubsection*{Top Row}
+
+\begin{tabular}{L{5cm} C{2cm} L{6.5cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+All On/Off & Off & Master switch enabling/disabling all irradiation sub-options. \\
+Fluence [$10^{14}$ n$_\text{eq}$/cm$^2$] & 10 & Neutron-equivalent fluence for trapping and acceptor creation. \\
+Irradiation particle & neutrons & Selects neutrons or protons/pions, affecting the $\beta$ trapping coefficients. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Effect Checkboxes}
+
+\begin{tabular}{L{4.5cm} L{9cm}}
+\toprule
+\textbf{Checkbox} & \textbf{Function} \\
+\midrule
+Gain quenching & Reduces gain layer doping proportionally to fluence, simulating radiation-induced boron removal. \\
+Charge trapping & Enables finite carrier lifetime $\tau = 1/(\beta\Phi)$. Reduces collected charge by trapping. \\
+Quench coefficient & Scale factor for the gain quenching rate per unit fluence. \\
+ln($\Phi > 5\!\times\!10^{15}$) & Switches the acceptor creation model to logarithmic dependence at very high fluences. \\
+Acceptor creation & Models radiation-induced acceptor creation in the bulk (Hamburg model), shifting the effective doping. \\
+Doping rem. & Simulates initial donor removal (beneficial annealing phase). \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Compensation (Double Junction)}
+
+\begin{tabular}{L{3.5cm} L{10cm}}
+\toprule
+\textbf{Control} & \textbf{Function} \\
+\midrule
+Compensation & Enables a space-charge compensation model where radiation-induced donors and acceptors partially cancel. \\
+$N_A$ & Acceptor density parameter in the compensation model. \\
+$C_D$ & Donor compensation coefficient. \\
+$C_A$ & Acceptor creation coefficient. \\
+\bottomrule
+\end{tabular}
+
+\subsection{Drawing Frame}
+
+\begin{tabular}{L{4.5cm} L{9cm}}
+\toprule
+\textbf{Checkbox} & \textbf{Function} \\
+\midrule
+Equipotential Lines & Overlays equipotential contours on the 2D potential colour maps. \\
+Current Absolute Value & Displays $|I(t)|$ instead of $I(t)$. \\
+e-h Motion & Shows carrier positions during drift (animation/snapshot). \\
+\bottomrule
+\end{tabular}
+
+\subsection{Current Settings Frame}
+
+\begin{tabular}{L{5.5cm} C{1.5cm} L{6.5cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+B-Field on & Off & Enables the magnetic field calculation and the Lorentz angle. \\
+Tesla (positive = into page) & 0 & Magnetic field strength [T]. Positive = field into the $(x,y)$ plane. \\
+Diffusion & Off & Enables thermal diffusion. Carriers receive a random transverse kick at each step with $\sigma = \sqrt{2D\Delta t}$. \\
+Space charge effects & Off & Simulates Coulomb repulsion within the charge cloud. Not applicable for alpha particles. \\
+Dispersion factor & 1 & Scale factor for the space-charge cloud size. \\
+Temperature [K] & 300 & Operating temperature. Affects mobilities, saturation velocities, and diffusion coefficient. \\
+\bottomrule
+\end{tabular}
+
+%==================================================================
+\section{Control Panel --- Right Column}
+\label{sec:control_right}
+%==================================================================
+
+\subsection{Files: Save and Load}
+
+\begin{tabular}{L{3.5cm} L{10cm}}
+\toprule
+\textbf{Control} & \textbf{Function} \\
+\midrule
+\textbf{Save} (green) & Saves the complete simulation state (all parameters and computed potentials) to the named \texttt{.dat} file in \texttt{sensors/data/}. Allows resuming without recomputing potentials. \\
+\textbf{Load} (green) & Restores a previously saved simulation state. After loading, \textbf{Currents} can be run directly. \\
+File name entry & Name of the file to save to or load from. \\
+\textbf{SaveGraph} & Saves the currently displayed graphs to ROOT files in \texttt{sensors/graph/}. \\
+Special WF file? & When checked, saves an additional file compatible with WeightField analysis scripts. \\
+\bottomrule
+\end{tabular}
+
+\subsection{Detector Properties Frame}
+
+\subsubsection*{Type}
+
+Selects the semiconductor material:
+
+\begin{tabular}{L{2cm} C{2cm} C{2.5cm} C{2.5cm} L{4cm}}
+\toprule
+\textbf{Button} & $\mu_e$ [m$^2$/Vs] & $\mu_h$ [m$^2$/Vs] & $E_\text{ion}$ [eV] & \textbf{Notes} \\
+\midrule
+Si & 0.1417 & 0.0470 & 3.6 & Standard detector material \\
+Diamond & 0.18 & 0.15 & $\sim$13 & Radiation hard, large band gap \\
+SiC & 0.08 & 0.0115 & 8.0 & Wide band gap \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Doping}
+
+Two independent radio-button groups:
+
+\begin{itemize}
+    \item \textbf{Strips}: \texttt{n} or \texttt{p} --- doping type of the readout strip implants.
+    \item \textbf{Bulk}: \texttt{n} or \texttt{p} --- doping type of the sensor bulk.
+\end{itemize}
+
+Standard configurations: \textbf{n-in-p} (UFSD default), \textbf{p-in-n} (classic strip detector).
+
+\subsubsection*{Dimensions}
+
+\begin{tabular}{L{5cm} C{1.5cm} L{7cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+\# of strips (1, 3, 5\ldots) & 3 & Number of strips simulated. Must be odd. \\
+Thickness [$\mu$m] & 200 & Detector thickness. \\
+Implant width [$\mu$m] & 200 & Width of the readout strip implant. Must be $<$ pitch. \\
+Strip pitch [$\mu$m] & 300 & Center-to-center strip distance. \\
+\bottomrule
+\end{tabular}
+
+If the implant width exceeds the pitch, the program automatically sets: $w = \text{pitch} - 10\,\mu\text{m}$.
+
+\subsubsection*{Voltage}
+
+\begin{tabular}{L{5cm} C{1.5cm} L{7cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+Bias [V] & 200 & Total reverse bias voltage. \\
+Bulk Depletion [V] & 10 & Full depletion voltage of the bulk, used to compute the bulk doping density. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{Gain Frame}
+
+Configures the internal gain layer (LGAD-type detectors).
+
+\paragraph{Gain Doping Dropdown}
+
+\begin{tabular}{L{4cm} L{9.5cm}}
+\toprule
+\textbf{Option} & \textbf{Description} \\
+\midrule
+No gain layer & Standard detector, no multiplication. \\
+Boron & Standard p-type gain implant. \\
+Boron + Carbon & Carbon co-implantation reduces boron diffusion, enabling thinner layers. \\
+Comp32 & Specific boron-carbon recipe (RD50 collaboration). \\
+Comp32 + Carbon & Comp32 with additional carbon. \\
+\bottomrule
+\end{tabular}
+
+\paragraph{Gain Shape Dropdown}
+
+Selects the spatial position of the gain layer within the detector (depth from readout surface):
+
+\begin{tabular}{L{1.5cm} C{4cm} L{8cm}}
+\toprule
+\textbf{Label} & \textbf{Depth range} & \textbf{Notes} \\
+\midrule
+I & 0.2 -- 0.7 $\mu$m & Shallow implant \\
+II & 0.5 -- 1.0 $\mu$m & \\
+III & 1.0 -- 1.4 $\mu$m & \\
+IV & 1.1 -- 1.5 $\mu$m & \\
+V & 1.3 -- 1.9 $\mu$m & \\
+VI & 1.6 -- 2.1 $\mu$m & \\
+VII & 1.8 -- 2.2 $\mu$m & \\
+VIII & 0.0 -- 3.0 $\mu$m & Wide / deep \\
+IX & 3.0 -- 3.5 $\mu$m & Deep implant \\
+X & Near ohmic contact & Inverted LGAD geometry \\
+\bottomrule
+\end{tabular}
+
+\paragraph{Gain Mechanism Dropdown}
+
+Selects the impact ionization model:
+
+\begin{tabular}{L{5.5cm} L{8cm}}
+\toprule
+\textbf{Option} & \textbf{Description} \\
+\midrule
+Gain Mechanism = OFF & No multiplication. \\
+Massey -- WF2 LGAD model & Default LGAD model in Weightfield2. \\
+Massey optimized & Re-fitted Massey coefficients. \\
+van Overstraeten optimized & Optimised van Overstraeten -- de Man model. \\
+Okuto -- Crowell model & Classic parametrization. \\
+Bologna model & Temperature-dependent model from the Bologna group. \\
+van Overstraeten -- de Man & Original 1970 model. \\
+\bottomrule
+\end{tabular}
+
+\paragraph{Gain Parameters}
+
+\begin{tabular}{L{5cm} C{1.5cm} L{7cm}}
+\toprule
+\textbf{Control} & \textbf{Default} & \textbf{Function} \\
+\midrule
+Peak doping [$10^{16}$/cm$^3$] & 1.3 & Peak gain layer doping. Higher = stronger local field = higher gain. \\
+Gain scale factor & 1.3 & Multiplicative gain override (active with Force Gain). \\
+High precision & Off & Refines the grid until the gain layer is sampled to within 1.5\%. \\
+Force Gain & Off & Applies the manual gain scale factor, overriding the automatic computation. \\
+Screened Gain & Off & Electric field screening by the mobile charge cloud. \\
+Recess [$\mu$m] & 10 & Lateral gap between strip edge and gain layer (prevents edge breakdown). \\
+\bottomrule
+\end{tabular}
+
+\subsection{Electronics Frame}
+
+\subsubsection*{Readout}
+
+\begin{tabular}{L{3cm} L{10.5cm}}
+\toprule
+\textbf{Option} & \textbf{Description} \\
+\midrule
+Top -- DC & Readout from the strip side, DC-coupled. Full current pulse to amplifier. \\
+Top -- AC & Readout from the strip side, AC-coupled through a coupling capacitor. Signal is differentiated. \\
+Back & Readout from the backplane. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{ON Checkbox and CSA Kind Dropdown}
+
+The \textbf{ON} checkbox activates the electronics simulation. The \textbf{CSA Kind} dropdown selects presets:
+
+\begin{tabular}{L{4cm} L{9.5cm}}
+\toprule
+\textbf{Option} & \textbf{Description} \\
+\midrule
+Generic CSA & Fully user-configurable CSA. \\
+CSA: ETROC & Preset for the CMS ETL ETROC ASIC. \\
+CSA: NA62 & Preset for the NA62 frontend. \\
+CSA: FAST3 & FAST3 ASIC preset. \\
+TI: FAST low gain & FAST ASIC, transimpedance mode, low gain. \\
+TI: FAST mid gain & FAST ASIC, medium gain. \\
+TI: FNAL Board & FNAL transimpedance amplifier board. \\
+TI: SC & Single-channel TI preset. \\
+TI: FAST EVO high gain & FAST EVO ASIC, high gain mode. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{CSA Parameters}
+
+\begin{tabular}{L{5.5cm} C{1.5cm} L{6.5cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Meaning} \\
+\midrule
+Cdet [pF], RC [ns] & 2, 2 & Detector capacitance and bias network RC time constant. \\
+Scope BW [GHz] & 2 & Oscilloscope (50\,$\Omega$) bandwidth. \\
+CSA Impedance [$\Omega$] & 50 & CSA input impedance. \\
+CSA Transimpedance [mV/fC] & 4 & Voltage gain per unit charge. \\
+CSA rise time [ns] & 3.5 & 10--90\% rise time at $C_\text{det}=0$. \\
+CSA fall time [ns] & 5 & Shaper decay time. \\
+CSA noise [mV] & 1 & RMS noise added to the CSA output. \\
+CSA threshold [mV] & 10 & Discriminator threshold. If $<1$: CFD fraction. \\
+\bottomrule
+\end{tabular}
+
+\subsubsection*{TI (Transimpedance) Parameters}
+
+\begin{tabular}{L{5.5cm} C{1.5cm} L{6.5cm}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Meaning} \\
+\midrule
+TI impedance [$\Omega$] & 50 & Input impedance. \\
+TI bandwidth [GHz] & 2.5 & 3 dB bandwidth of the amplifier. \\
+TI gain [k$\Omega$] & 100 & Transimpedance gain. \\
+TI noise [mV] & 2 & RMS noise added to the TI output. \\
+TI threshold [mV] & 10 & Discriminator threshold. If $<1$: CFD fraction. \\
+\bottomrule
+\end{tabular}
+
+%==================================================================
+\section{Physics Models in Detail}
+\label{sec:physmodels}
+%==================================================================
+
+\subsection{Poisson Equation and Multigrid Solver}
+
+The 2D drift potential is solved on a rectangular grid indexed by $(i, j)$ where $i$ runs along $x$ (strip direction) and $j$ along $y$ (depth). Grid spacings are BinSizex and BinSizey in $\mu$m/bin.
+
+Boundary conditions:
+\begin{itemize}
+    \item Readout electrode: $\varphi = V_\text{bias}$ (or 0, depending on configuration).
+    \item Opposite electrode (backplane or strips): $\varphi = 0$ (or $V_\text{bias}$).
+    \item Left/right boundaries: periodic (the simulation domain repeats laterally with the period of the strip pitch).
+\end{itemize}
+
+The \textbf{multigrid algorithm} (V-cycle) is used for fast convergence:
+\begin{enumerate}
+    \item Apply a few Gauss--Seidel relaxation sweeps at the finest grid.
+    \item \textit{Restriction}: compute the residual and transfer it to a coarser grid ($\text{XMAX}/2$, $\text{YMAX}/2$).
+    \item Repeat recursively on progressively coarser grids.
+    \item \textit{Prolongation}: interpolate the correction back to the finer grid.
+    \item Smooth again at the finer level.
+\end{enumerate}
+
+The number of multigrid levels is determined automatically:
+\begin{equation}
+    N_\text{multig} = \left\lfloor \frac{\log(\text{XMAX}\cdot\text{YMAX}/3)}{\log 2} \right\rfloor + 1
+\end{equation}
+
+Grid dimensions are adjusted (padded to be odd and compatible with repeated halving) to ensure each coarsening step produces a grid with an odd number of points in each dimension.
+
+The \textbf{doping profile} is initialized on the same grid. For standard detectors: uniform bulk doping $N_D$ computed from $V_\text{depl}$. For LGAD: a Gaussian or step-function gain implant is added near the readout surface.
+
+\subsection{Electric Field}
+
+The field components are computed by centred finite differences:
+\begin{align}
+    E_x[j][i] &= -\frac{\varphi[j][i+1] - \varphi[j][i-1]}{2\,\Delta x \times 10^{-6}} \quad [\text{V/m}] \\
+    E_y[j][i] &= -\frac{\varphi[j+1][i] - \varphi[j-1][i]}{2\,\Delta y \times 10^{-6}} \quad [\text{V/m}]
+\end{align}
+
+\subsection{Carrier Transport: Drift and Diffusion}
+
+Each carrier is stepped through the field with timestep $\Delta t$ [ps]. At each step:
+
+\paragraph{Drift velocity (velocity saturation model):}
+\begin{equation}
+    v_\text{drift} = \frac{\mu\,|\mathbf{E}|}{\sqrt{1 + \left(\dfrac{\mu\,|\mathbf{E}|}{v_\text{sat}}\right)^2}}
+\end{equation}
+
+This interpolates between the Ohmic regime ($v \propto E$) and saturation ($v \to v_\text{sat}$).
+
+\paragraph{Diffusion (if enabled):}
+A Gaussian random displacement is added:
+\begin{equation}
+    \sigma = \sqrt{2\,D\,\Delta t}, \qquad D = \frac{\mu\,k_B\,T}{e}
+\end{equation}
+
+\paragraph{Trapping (if irradiation enabled):}
+At each step, the carrier has trapping probability:
+\begin{equation}
+    P_\text{trap} = 1 - e^{-\Delta t / \tau}, \qquad \tau = \frac{1}{\beta\,\Phi}
+\end{equation}
+Trapped carriers cease to move and contribute no further to the current.
+
+\subsection{Carrier Mobility and Velocity Saturation}
+
+\paragraph{Temperature-dependent mobility (Sentaurus model):}
+\begin{align}
+    \mu_e(T) &= \mu_{e,300}\,\left(\frac{T}{300}\right)^{-2.5} \\
+    \mu_h(T) &= \mu_{h,300}\,\left(\frac{T}{300}\right)^{-2.2}
+\end{align}
+At 300\,K for silicon: $\mu_{e,300} = 0.1417$\,m$^2$/(V$\cdot$s), $\mu_{h,300} = 0.0470$\,m$^2$/(V$\cdot$s).
+
+\paragraph{Saturation velocity (Canali 1975):}
+\begin{align}
+    v_{\text{sat},e}(T) &= 1.07\times10^5\,\left(\frac{300}{T}\right)^{0.87} \; [\text{m/s}] \\
+    v_{\text{sat},h}(T) &= 8.37\times10^4\,\left(\frac{300}{T}\right)^{0.52} \; [\text{m/s}]
+\end{align}
+
+\paragraph{Fluence-dependent mobility reduction (Mandi 2020):}
+\begin{equation}
+    (\mu_e + \mu_h)_\text{irr} = \min\!\left(\mu_e + \mu_h,\; \frac{0.35}{(\Phi/10^{15})^{0.46}}\right) \quad [\text{m}^2/(\text{V}\cdot\text{s})]
+\end{equation}
+
+\subsection{Lorentz Angle}
+
+In a magnetic field $B$ perpendicular to the detector plane, the Lorentz angle is:
+\begin{equation}
+    \tan\theta_L = \mu_H \cdot B
+\end{equation}
+where $\mu_H \approx r_H \cdot \mu$ is the Hall mobility ($r_H \approx 1.15$ for electrons, $\approx 1$ for holes in silicon). Carriers drift at angle $\theta_L$ to the electric field, causing lateral displacement of the charge cloud and inter-strip charge sharing.
+
+\subsection{Signal Induction: Shockley--Ramo Theorem}
+
+The current induced by a carrier of charge $q$ at position $(x(t),y(t))$ with velocity $\mathbf{v}$ is (Eq.~\ref{eq:ramo}). The current is integrated numerically:
+\begin{equation}
+    I_\text{total}(t) = \sum_\text{carriers} q_k\,\mathbf{v}_k(t)\cdot\mathbf{E}_w(x_k(t),y_k(t))
+\end{equation}
+
+The total collected charge from all carriers:
+\begin{equation}
+    Q_\text{tot} = \int_0^\infty I_\text{total}(t)\,dt = \sum_k q_k\,[\varphi_w(\text{electrode}) - \varphi_w(\text{creation point})]
+\end{equation}
+
+\subsection{Impact Ionization and Gain}
+
+When the electric field in the gain layer exceeds $\sim 10^5$\,V/cm, carriers gain sufficient energy for impact ionization. The ionization rate is described by:
+\begin{equation}
+    \alpha = A\,\exp\!\left(-\frac{B}{E}\right) \quad [\text{cm}^{-1}]
+\end{equation}
+Different models provide different parametrizations $A(T)$, $B(T)$ for electrons and holes.
+
+\textbf{In Weightfield2:} A carrier accumulates ``leftover gain potential'' as it traverses the gain layer. When this exceeds the threshold for one ionization event, a secondary e-h pair is created and tracked. Secondary carriers also generate gain (avalanche). Gain carriers are flagged separately and shown in the magenta/cyan waveforms.
+
+\paragraph{Gain quenching due to irradiation:}
+\begin{equation}
+    N_\text{eff,gain} = N_\text{gain,0}\,\exp(-c\,\Phi)
+\end{equation}
+where $c$ is the quenching coefficient, tunable via the Quench parameter.
+
+\subsection{Irradiation Effects}
+
+\paragraph{Carrier trapping:}
+\begin{equation}
+    \frac{1}{\tau_e} = \beta_e\,\Phi, \qquad \frac{1}{\tau_h} = \beta_h\,\Phi
+\end{equation}
+For neutrons: $\beta_e \approx 4.9\times10^{-16}$\,cm$^2$/ns, $\beta_h \approx 6.2\times10^{-16}$\,cm$^2$/ns.
+
+\paragraph{Acceptor creation (Hamburg model):}
+Radiation creates acceptors in the bulk, shifting the effective space charge and changing $V_\text{depl}$. For very high fluences ($\Phi > 5\times10^{15}$), the logarithmic model modifies the rate of increase.
+
+\paragraph{Double junction:}
+At high fluence, both donors and radiation-induced acceptors coexist, leading to a complex space-charge profile (double junction). The Compensation section of the GUI models this phenomenon.
+
+\subsection{Supported Materials}
+
+\begin{tabular}{L{2cm} C{1.5cm} C{2cm} C{2cm} C{2.5cm} C{2.5cm}}
+\toprule
+\textbf{Material} & $\varepsilon_r$ & $E_\text{ion}$ [eV] & $\mu_e$ [m$^2$/Vs] & $v_{\text{sat},e}$ [m/s] & $v_{\text{sat},h}$ [m/s] \\
+\midrule
+Silicon (Si) & 11.9 & 3.6 & 0.1417 & $1.07\times10^5$ & $8.37\times10^4$ \\
+Diamond (C) & $\sim$5.7 & $\sim$13 & 0.18 & $2.7\times10^5$ & $2.7\times10^5$ \\
+SiC & $\sim$9.7 & 8.0 & 0.08 & $2.7\times10^5$ & $2.7\times10^5$ \\
+\bottomrule
+\end{tabular}
+
+%==================================================================
+\section{Electronics Chain}
+\label{sec:electronics}
+%==================================================================
+
+After computing the raw current $I(t)$ from the Shockley--Ramo theorem, the electronics simulation proceeds as follows:
+
+\begin{enumerate}
+    \item \textbf{RC filtering}: The current passes through the detector--bias network, modelled by detector capacitance $C_\text{det}$ and RC time constant. This shapes the signal at the amplifier input.
+    \item \textbf{Oscilloscope bandwidth}: A Gaussian low-pass filter with cut-off at the specified bandwidth limits the signal. Models the ADC or oscilloscope.
+    \item \textbf{CSA}: Integrates the input current. Output voltage:
+    \begin{equation}
+        V_\text{CSA}(t) = Q(t)\times\text{transimpedance}
+    \end{equation}
+    Rise time $T_r$ (or $C_\text{det}\times Z$, whichever is larger), fall time $T_f$, Gaussian noise $\sigma_\text{noise}$ added.
+    \item \textbf{TI (Broadband)}: Amplifies the current. Bandwidth-limited Gaussian response. Gain = BBGain [k$\Omega$].
+    \item \textbf{Threshold / CFD}: Time of threshold crossing recorded. If Vth $>1$\,mV: fixed discriminator. If Vth $<1$: constant fraction discriminator (CFD) at fraction Vth$\times V_\text{peak}$.
+\end{enumerate}
+
+\paragraph{Time resolution estimate:}
+\begin{equation}
+    \sigma_t \approx \frac{\sigma_\text{noise}}{(dV/dt)\big|_\text{threshold}}
+\end{equation}
+
+In batch mode, the distribution of threshold-crossing times is histogrammed (Electronics I tab) to give the full time resolution including Landau fluctuations.
+
+%==================================================================
+\section{Output Files and Plots}
+\label{sec:output}
+%==================================================================
+
+\begin{description}
+    \item[In-GUI plots] Any canvas can be saved via the ROOT right-click context menu in PNG, PDF, ROOT format.
+    \item[Saved state files (\texttt{sensors/data/})] Pressing \textbf{Save} writes all parameters and computed potentials to a \texttt{.dat} file. \textbf{Load} restores the full state.
+    \item[Signal waveforms (\texttt{sensors/data/})] When ``Output files for signals'' is ON: two-column text files (time [ns], current [A]) at the specified sampling rate.
+    \item[Graph files (\texttt{sensors/graph/})] ROOT files with all graph objects, saved by \textbf{SaveGraph}.
+    \item[\texttt{WF\_ReadBack.C}] ROOT macro for offline analysis: reads signal files, computes mean waveforms, collected charge, gain estimates, and timing distributions.
+\end{description}
+
+%==================================================================
+\section{Typical Workflow}
+\label{sec:workflow}
+%==================================================================
+
+\subsection{Basic Silicon Strip Detector}
+
+\begin{enumerate}
+    \item Set geometry: 3 strips, 200\,$\mu$m thick, 300\,$\mu$m pitch, 150\,$\mu$m implant, n-in-p.
+    \item Set Bias = 200\,V, Depletion = 50\,V.
+    \item Particle: MIP Landau, $\sim$75 e-h/$\mu$m MPV.
+    \item \textbf{Set} $\to$ \textbf{Potentials} $\to$ inspect the 2D maps and 1D cuts.
+    \item \textbf{Currents} $\to$ read collected charge from the Charge Collection panel.
+\end{enumerate}
+
+\subsection{LGAD Simulation}
+
+\begin{enumerate}
+    \item Detector: 50--200\,$\mu$m, Si, n-in-p.
+    \item Gain doping: Boron. Gain shape: III (1.0--1.4\,$\mu$m). Mechanism: Massey WF2 model. Peak doping $\sim 2\times10^{16}$\,cm$^{-3}$.
+    \item Bias above gain depletion voltage ($\sim$30--50\,V extra).
+    \item \textbf{Set} $\to$ \textbf{Potentials} $\to$ verify gain layer in the 1D cut (pad 4 of Drift Potential tab).
+    \item \textbf{Currents} $\to$ observe enhanced charge (gain electrons, gain holes) in the Charge Collection panel.
+\end{enumerate}
+
+\subsection{Irradiation Study}
+
+\begin{enumerate}
+    \item Configure detector as above.
+    \item Enable \textbf{All On/Off} in the Irradiation frame.
+    \item Set Fluence = 100 [$10^{14}$\,n$_\text{eq}$/cm$^2$].
+    \item Compare collected charge vs.\ unirradiated case.
+    \item Increase gain layer doping to compensate for gain quenching if desired.
+\end{enumerate}
+
+\subsection{Batch Run for Time Resolution}
+
+\begin{enumerate}
+    \item Select particle: MIP Landau.
+    \item Enable \textbf{Batch Mode}, set e.g.\ 1000 events.
+    \item Enable \textbf{Electronics ON}, configure amplifier (e.g.\ FAST3 preset).
+    \item Press \textbf{Currents}.
+    \item Read time resolution from the jitter histogram in the Electronics I tab.
+\end{enumerate}
+
+%==================================================================
+\section{Physical Constants and Default Parameters}
+\label{sec:constants}
+%==================================================================
+
+\begin{tabular}{L{5cm} C{2cm} C{4cm} L{2.5cm}}
+\toprule
+\textbf{Constant} & \textbf{Symbol} & \textbf{Value} & \textbf{Units} \\
+\midrule
+Vacuum permittivity & $\varepsilon_0$ & $8.854\times10^{-12}$ & F/m \\
+Si relative permittivity & $\varepsilon_r$ & 11.9 & --- \\
+Elementary charge & $e$ & $1.602177\times10^{-19}$ & C \\
+Boltzmann constant & $k_B$ & $1.38065\times10^{-23}$ & J/K \\
+Electron mass & $m_0$ & $9.109383\times10^{-31}$ & kg \\
+Grid unit & --- & 1 & $\mu$m \\
+Si ionization energy & $E_\text{ion}$ & 3.6 & eV/pair \\
+SiC ionization energy & $E_\text{ion}$ & 8.0 & eV/pair \\
+Alpha range in Si (5 MeV) & --- & $\sim$30 & $\mu$m \\
+Laser 1064\,nm (Si) & --- & 75 & e-h/$\mu$m \\
+\midrule
+Si electron mobility (300\,K) & $\mu_e$ & 0.1417 & m$^2$/(V$\cdot$s) \\
+Si hole mobility (300\,K) & $\mu_h$ & 0.0470 & m$^2$/(V$\cdot$s) \\
+Si electron saturation velocity & $v_{\text{sat},e}$ & $1.07\times10^5$ & m/s \\
+Si hole saturation velocity & $v_{\text{sat},h}$ & $8.37\times10^4$ & m/s \\
+\midrule
+Diamond electron mobility & $\mu_e$ & 0.18 & m$^2$/(V$\cdot$s) \\
+Diamond hole mobility & $\mu_h$ & 0.15 & m$^2$/(V$\cdot$s) \\
+Diamond saturation velocity & $v_\text{sat}$ & $2.7\times10^5$ & m/s \\
+\midrule
+SiC electron mobility & $\mu_e$ & 0.08 & m$^2$/(V$\cdot$s) \\
+SiC hole mobility & $\mu_h$ & 0.0115 & m$^2$/(V$\cdot$s) \\
+SiC saturation velocity & $v_\text{sat}$ & $2.7\times10^5$ & m/s \\
+\bottomrule
+\end{tabular}
+
+\bigskip
+
+\paragraph{Massey impact ionization model (silicon):}
+\begin{align}
+    \alpha_e &= 4.43\times10^5\,\exp\!\left(-\frac{9.66\times10^5}{E}\right) \quad [\text{cm}^{-1}] \\
+    \alpha_h &= 1.13\times10^5\,\exp\!\left(-\frac{1.97\times10^6}{E}\right) \quad [\text{cm}^{-1}]
+\end{align}
+where $E$ is in V/cm.
+
+\bigskip
+
+\paragraph{Built-in technology gain layer profiles:}
+
+\begin{tabular}{L{4cm} C{2.5cm} C{2.5cm}}
+\toprule
+\textbf{Technology} & \textbf{Depth start} & \textbf{Depth end} \\
+\midrule
+FBK standard & 0.5\,$\mu$m & 1.0\,$\mu$m \\
+FBK LD & 0.6\,$\mu$m & 1.0\,$\mu$m \\
+FBK LD Deep & 1.4\,$\mu$m & 1.8\,$\mu$m \\
+CNM & 0.0\,$\mu$m & 2.5\,$\mu$m \\
+HPK standard & 1.3\,$\mu$m & 1.9\,$\mu$m \\
+HPK LD & 1.1\,$\mu$m & 1.5\,$\mu$m \\
+HPK LD Deep & 1.9\,$\mu$m & 2.3\,$\mu$m \\
+\bottomrule
+\end{tabular}
+
+%==================================================================
+
+\vfill
+\begin{center}
+\rule{10cm}{0.4pt}\\[0.5em]
+{\small This manual was written for Weightfield2 Build 8.0 ``The Claude Edition''.\\
+Based on direct analysis of the source code in February 2026.}
+\end{center}
+
+\end{document}

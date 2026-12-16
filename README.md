@@ -82,7 +82,8 @@ state detector*, Nucl. Instrum. Meth. A 796 (2015) 149–153,
 
 To cite the software itself: Weightfield2, N. Cartiglia, F. Cenna,
 [doi:10.5281/zenodo.25294241](https://doi.org/10.5281/zenodo.25294241)
-(all versions; v8.0: [doi:10.5281/zenodo.25294242](https://doi.org/10.5281/zenodo.25294242)).
+(all versions; v8.1: [doi:10.5281/zenodo.25295009](https://doi.org/10.5281/zenodo.25295009),
+v8.0: [doi:10.5281/zenodo.25294242](https://doi.org/10.5281/zenodo.25294242)).
 
 See also `CITATION.cff`.
 

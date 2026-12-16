@@ -5,7 +5,7 @@ abstract: "2D simulator of signal formation in semiconductor particle detectors 
 type: software
 version: "8.0"
 license: MIT
-repository-code: "https://github.com/cartiglia/weightfield2-8.0"
+repository-code: "https://github.com/cartiglia/weightfield2"
 authors:
   - family-names: Cartiglia
     given-names: Nicolo

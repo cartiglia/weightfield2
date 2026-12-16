@@ -3,7 +3,7 @@ message: "If you use Weightfield2 in your work, please cite the paper below."
 title: "Weightfield2"
 abstract: "2D simulator of signal formation in semiconductor particle detectors (strips, pads, LGAD/UFSD, SiC, diamond)."
 type: software
-version: "8.0"
+version: "8.1"
 license: MIT
 doi: "10.5281/zenodo.25294241"
 identifiers:

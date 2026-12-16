@@ -1966,7 +1966,7 @@ DJFrame->AddFrame(DJCDEntry,
 
     //changes to window
     MapSubwindows();
-    SetWindowName("Weightfield2  Build 8.0 The Claude edition");
+    SetWindowName("Weightfield2  Build 8.1 The Claude edition");
     Resize(GetDefaultSize());
     MapWindow();
     CallSetPart(1);

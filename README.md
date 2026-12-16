@@ -1,4 +1,4 @@
-# Weightfield2 — Build 8.0
+# Weightfield2 — Build 8.1
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25294241.svg)](https://doi.org/10.5281/zenodo.25294241)
 

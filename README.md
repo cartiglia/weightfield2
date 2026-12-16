@@ -1,5 +1,7 @@
 # Weightfield2 — Build 8.0
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25294241.svg)](https://doi.org/10.5281/zenodo.25294241)
+
 2D simulation of the signal formation in semiconductor particle detectors
 (silicon strip sensors, UFSD/LGAD, SiC, diamond). The program computes drift
 and weighting potentials (Poisson solver with multigrid), transports the
@@ -77,6 +79,10 @@ If you use Weightfield2 in your work, please cite:
 F. Cenna et al., *Weightfield2: A fast simulator for silicon and diamond solid
 state detector*, Nucl. Instrum. Meth. A 796 (2015) 149–153,
 [doi:10.1016/j.nima.2015.04.015](https://doi.org/10.1016/j.nima.2015.04.015)
+
+To cite the software itself: Weightfield2, N. Cartiglia, F. Cenna,
+[doi:10.5281/zenodo.25294241](https://doi.org/10.5281/zenodo.25294241)
+(all versions; v8.0: [doi:10.5281/zenodo.25294242](https://doi.org/10.5281/zenodo.25294242)).
 
 See also `CITATION.cff`.
 

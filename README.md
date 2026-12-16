@@ -69,3 +69,18 @@ The `sensors/data/` folder ships with many ready-made configurations
   do not edit or distribute them.
 - The output current files (`*.txt`, written when "Save to file" is active)
   are created in the installation directory.
+
+## Citation
+
+If you use Weightfield2 in your work, please cite:
+
+F. Cenna et al., *Weightfield2: A fast simulator for silicon and diamond solid
+state detector*, Nucl. Instrum. Meth. A 796 (2015) 149–153,
+[doi:10.1016/j.nima.2015.04.015](https://doi.org/10.1016/j.nima.2015.04.015)
+
+See also `CITATION.cff`.
+
+## License
+
+Weightfield2 is released under the MIT License — see `LICENSE`.
+Copyright (c) 2014-2026 Nicolo Cartiglia, Francesca Cenna.

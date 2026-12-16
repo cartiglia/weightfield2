@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use Weightfield2 in your work, please cite the paper below."
+title: "Weightfield2"
+abstract: "2D simulator of signal formation in semiconductor particle detectors (strips, pads, LGAD/UFSD, SiC, diamond)."
+type: software
+version: "8.0"
+license: MIT
+repository-code: "https://github.com/cartiglia/weightfield2-8.0"
+authors:
+  - family-names: Cartiglia
+    given-names: Nicolo
+  - family-names: Cenna
+    given-names: Francesca
+preferred-citation:
+  type: article
+  title: "Weightfield2: A fast simulator for silicon and diamond solid state detector"
+  authors:
+    - family-names: Cenna
+      given-names: F.
+    - family-names: Cartiglia
+      given-names: N.
+    - family-names: Friedl
+      given-names: M.
+    - family-names: Kolbinger
+      given-names: B.
+    - family-names: Sadrozinski
+      given-names: H. F.-W.
+    - family-names: Seiden
+      given-names: A.
+    - family-names: Zatserklyaniy
+      given-names: A.
+    - family-names: Zatserklyaniy
+      given-names: A.
+  journal: "Nuclear Instruments and Methods in Physics Research Section A"
+  volume: 796
+  start: 149
+  end: 153
+  year: 2015
+  doi: "10.1016/j.nima.2015.04.015"
